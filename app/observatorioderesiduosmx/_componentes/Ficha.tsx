@@ -15,11 +15,12 @@ type Props = {
   seleccion: Seleccion;
   campoActivo: string | null;
   onCerrar: () => void;
+  onPerfil: (cve: string) => void;
 };
 
 // Colores de la barra de destino: en azul lo que entra al servicio formal,
 // en tonos cálidos lo que se resuelve por fuera de él.
-const COLOR_DESTINO: Record<string, string> = {
+export const COLOR_DESTINO: Record<string, string> = {
   elim_camion: "#2b6fa3",
   elim_contenedor: "#7fb0d4",
   elim_basurero: "#d9a85a",
@@ -48,7 +49,7 @@ function Barra({ valor, activa, nombre }: { valor: number | null; activa: boolea
   );
 }
 
-export default function Ficha({ datos, seleccion, campoActivo, onCerrar }: Props) {
+export default function Ficha({ datos, seleccion, campoActivo, onCerrar, onPerfil }: Props) {
   const cerrar = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -111,6 +112,9 @@ export default function Ficha({ datos, seleccion, campoActivo, onCerrar }: Props
     contenido = (
       <>
         {pob !== null && <p className={styles.poblacion}>{formato.entero(pob)} habitantes en 2020</p>}
+        <button type="button" className={styles.botonPerfil} onClick={() => onPerfil(p.CVEGEO)}>
+          Ver perfil completo
+        </button>
 
         <section className={styles.fichaBloque}>
           <h3 className={styles.fichaSubtitulo}>Destino de la basura</h3>

@@ -12,6 +12,7 @@ import type {
 import { BASE, ESTILO_MAPA, TEMAS, TIPOS_INFRA, temaPorId, type Tema } from "../config";
 import { cargarDatos, formato, normalizar, quintiles, valoresDe, type Bbox, type Datos } from "./datos";
 import Ficha, { type Seleccion } from "./Ficha";
+import Perfil from "./Perfil";
 import styles from "../observatorio.module.css";
 
 const MEXICO: Bbox = [-118.4, 14.5, -86.7, 32.7];
@@ -35,6 +36,13 @@ export type VistaInicial = {
 function formatearValor(tema: Tema, x: number) {
   return tema.id === "ingresos" ? formato.pesos(x) : formato.pct(x);
 }
+
+const fmtCorte = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+function formatearCorte(tema: Tema, x: number) {
+  return tema.id === "ingresos" ? formato.pesos(x) : fmtCorte.format(x);
+}
+
+type Modo = "mapa" | "perfil";
 
 function expresionColor(campo: string, cortes: number[], rampa: string[], sinDato: string): ExpressionSpecification {
   return [
@@ -67,6 +75,7 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
   const [datos, setDatos] = useState<Datos | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [modo, setModo] = useState<Modo>(() => (inicial.tema === "perfil" ? "perfil" : "mapa"));
   const [temaId, setTemaId] = useState(() => temaPorId(inicial.tema).id);
   const [campo, setCampo] = useState(() => {
     const t = temaPorId(inicial.tema);
@@ -80,26 +89,26 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
   const [hover, setHover] = useState<Hover>(null);
   const [busqueda, setBusqueda] = useState("");
   // null: sin decidir. En celular se muestra cerrado; en escritorio el panel siempre está visible.
-  const [panelAbierto, setPanelAbierto] = useState<boolean | null>(null);
+  const [panelAbierto, setPanelAbierto] = useState<boolean | null>(() => (inicial.tema === "perfil" ? true : null));
 
   const tema = temaPorId(temaId);
   const variable = tema.variables.find((v) => v.campo === campo) ?? tema.variables[0];
 
   // Referencias para los manejadores de eventos del mapa (evitan cierres obsoletos).
-  const estadoRef = useRef({ tema, variable, datos });
+  const estadoRef = useRef({ tema, variable, datos, modo });
   useEffect(() => {
-    estadoRef.current = { tema, variable, datos };
-  }, [tema, variable, datos]);
+    estadoRef.current = { tema, variable, datos, modo };
+  }, [tema, variable, datos, modo]);
 
   // ── Estado en la URL, para compartir una vista ─────────────
   useEffect(() => {
     const p = new URLSearchParams();
-    p.set("tema", tema.id);
-    if (variable) p.set("var", variable.campo);
-    if (entidad) p.set("ent", entidad);
+    p.set("tema", modo === "perfil" ? "perfil" : tema.id);
+    if (variable && modo === "mapa") p.set("var", variable.campo);
+    if (entidad && modo === "mapa") p.set("ent", entidad);
     if (seleccion?.tipo === "municipio") p.set("mun", seleccion.id);
     window.history.replaceState(null, "", `${window.location.pathname}?${p.toString()}`);
-  }, [tema.id, variable, entidad, seleccion]);
+  }, [modo, tema.id, variable, entidad, seleccion]);
 
   // ── Datos ───────────────────────────────────────────────────
   useEffect(() => {
@@ -146,6 +155,19 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
   useEffect(() => {
     const mapa = mapaRef.current;
     if (!mapaListo || !mapa || !datos || mapa.getSource("municipios")) return;
+
+    // Etiquetas del mapa base en español y sin el nombre del país, que tapaba los datos.
+    for (const capa of mapa.getStyle().layers) {
+      if (capa.type !== "symbol") continue;
+      if ("source-layer" in capa && capa["source-layer"] === "place" && /country/i.test(capa.id)) {
+        mapa.setLayoutProperty(capa.id, "visibility", "none");
+        continue;
+      }
+      const texto = mapa.getLayoutProperty(capa.id, "text-field");
+      if (texto && /name/.test(JSON.stringify(texto))) {
+        mapa.setLayoutProperty(capa.id, "text-field", ["coalesce", ["get", "name:es"], ["get", "name"]]);
+      }
+    }
 
     const primeraEtiqueta = mapa.getStyle().layers.find((l) => l.type === "symbol")?.id;
     const antes = primeraEtiqueta;
@@ -226,12 +248,14 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
         mapa.setFeatureState(hoverId, { hover: true });
       }
       mapa.getCanvas().style.cursor = "pointer";
-      const { tema: t, variable: v, datos: d } = estadoRef.current;
+      const { tema: t, variable: v, datos: d, modo: m } = estadoRef.current;
       const p = f.properties as Record<string, unknown>;
       const nombre = String(p.nombre ?? "");
       const titulo = fuente === "municipios" ? `${nombre}, ${d?.nombreEntidad.get(String(p.CVE_ENT)) ?? ""}` : nombre;
       let detalle = "";
-      if (t.escala === "puntos") {
+      if (m === "perfil") {
+        detalle = "Clic para ver su perfil";
+      } else if (t.escala === "puntos") {
         const n = TIPOS_INFRA.reduce((s, ti) => s + (Number(p[ti.campo]) || 0), 0);
         detalle = n === 1 ? "1 sitio reportado" : `${n} sitios reportados`;
       } else if (v) {
@@ -257,7 +281,10 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
       if (!f) return setSeleccion(null);
       const p = f.properties as Record<string, string>;
       if (f.layer.id === "infra-puntos") setSeleccion({ tipo: "infra", props: { tipo: p.tipo, nombre: p.nombre, municipio: p.municipio, entidad: p.entidad } });
-      else if (f.layer.id === "mun-relleno") setSeleccion({ tipo: "municipio", id: p.CVEGEO });
+      else if (f.layer.id === "mun-relleno") {
+        setSeleccion({ tipo: "municipio", id: p.CVEGEO });
+        if (estadoRef.current.modo === "perfil") setPanelAbierto(true);
+      }
       else setSeleccion({ tipo: "entidad", id: p.CVE_ENT });
     });
 
@@ -296,6 +323,14 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
   useEffect(() => {
     const mapa = mapaRef.current;
     if (!mapa || !mapa.getLayer("mun-relleno")) return;
+    if (modo === "perfil") {
+      mapa.setLayoutProperty("ent-relleno", "visibility", "none");
+      mapa.setLayoutProperty("infra-puntos", "visibility", "none");
+      mapa.setLayoutProperty("mun-relleno", "visibility", "visible");
+      mapa.setLayoutProperty("mun-borde", "visibility", "visible");
+      mapa.setPaintProperty("mun-relleno", "fill-color", "#dfe5dc");
+      return;
+    }
     const esPuntos = tema.escala === "puntos";
     const esEntidad = tema.escala === "entidad";
     mapa.setLayoutProperty("ent-relleno", "visibility", esEntidad ? "visible" : "none");
@@ -309,7 +344,7 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
       const sinDato = tema.id === "ingresos" ? "#e9ebe6" : SIN_DATO;
       mapa.setPaintProperty(capa, "fill-color", expresionColor(variable.campo, cortes, tema.rampa, sinDato));
     }
-  }, [mapaListo, datos, tema, variable, cortes]);
+  }, [mapaListo, datos, modo, tema, variable, cortes]);
 
   useEffect(() => {
     const mapa = mapaRef.current;
@@ -329,12 +364,12 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
     const munInicial = !encuadreHecho.current && inicial.municipio ? datos.bboxMunicipio.get(inicial.municipio) : undefined;
     encuadreHecho.current = true;
     if (munInicial) {
-      mapa.fitBounds(munInicial, { padding: rellenoMapa(true), maxZoom: 9, duration: 0 });
+      mapa.fitBounds(munInicial, { padding: rellenoMapa(inicial.tema !== "perfil"), maxZoom: 9, duration: 0 });
       return;
     }
     const b = entidad ? datos.bboxEntidad.get(entidad) : MEXICO;
     if (b) mapa.fitBounds(b, { padding: rellenoMapa(), duration: 900 });
-  }, [mapaListo, datos, entidad, inicial.municipio]);
+  }, [mapaListo, datos, entidad, inicial.municipio, inicial.tema]);
 
   // ── Selección: contorno en el mapa ──────────────────────────
   useEffect(() => {
@@ -347,12 +382,18 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
   const irAMunicipio = useCallback(
     (cve: string) => {
       const b = datos?.bboxMunicipio.get(cve);
-      if (b && mapaRef.current) mapaRef.current.fitBounds(b, { padding: rellenoMapa(true), maxZoom: 9, duration: 900 });
+      if (b && mapaRef.current) mapaRef.current.fitBounds(b, { padding: rellenoMapa(modo === "mapa"), maxZoom: 9, duration: 900 });
       setSeleccion({ tipo: "municipio", id: cve });
       setBusqueda("");
     },
-    [datos],
+    [datos, modo],
   );
+
+  const abrirPerfil = useCallback((cve: string) => {
+    setModo("perfil");
+    setSeleccion({ tipo: "municipio", id: cve });
+    setPanelAbierto(true);
+  }, []);
 
   const resultados = useMemo(() => {
     const q = normalizar(busqueda);
@@ -368,6 +409,7 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
   }, [busqueda, datos]);
 
   const cambiarTema = (t: Tema) => {
+    setModo("mapa");
     setTemaId(t.id);
     setCampo(t.variables[0]?.campo ?? "");
     if (t.escala !== "entidad" && seleccion?.tipo === "entidad") setSeleccion(null);
@@ -388,8 +430,43 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
     return c;
   }, [datos, entidad]);
 
+  const buscador = (
+    <div className={styles.bloqueBuscar}>
+    <label className={styles.etiqueta} htmlFor="buscar">Buscar municipio</label>
+    <div className={styles.buscador}>
+      <input
+        id="buscar"
+        className={styles.campo}
+        type="search"
+        autoComplete="off"
+        placeholder="Por ejemplo, Xalapa"
+        value={busqueda}
+        onChange={(e) => setBusqueda(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && resultados[0]) irAMunicipio(resultados[0].cve);
+        }}
+      />
+      {resultados.length > 0 && (
+        <ul className={styles.resultados} role="listbox" aria-label="Municipios encontrados">
+          {resultados.map((r) => (
+            <li key={r.cve}>
+              <button type="button" onClick={() => irAMunicipio(r.cve)}>
+                {r.nombre}
+                <span>{r.entidad}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {busqueda.length >= 2 && resultados.length === 0 && datos && (
+        <p className={styles.vacio}>Ningún municipio coincide con «{busqueda}».</p>
+      )}
+    </div>
+    </div>
+  );
+
   return (
-    <div className={styles.app} data-tema={tema.id}>
+    <div className={styles.app} data-tema={modo === "perfil" ? "perfil" : tema.id} data-modo={modo}>
       <header className={styles.navbar}>
         <h1 className={styles.marca}>
           <span className={styles.marcaLarga}>Observatorio de la gestión de residuos sólidos en México</span>
@@ -402,15 +479,27 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
               type="button"
               className={styles.pestana}
               data-tema={t.id}
-              aria-pressed={t.id === tema.id}
+              aria-pressed={modo === "mapa" && t.id === tema.id}
               onClick={() => cambiarTema(t)}
             >
               <span className={styles.temaMuestra} aria-hidden="true" />
               {t.nombre}
             </button>
           ))}
+          <button
+            type="button"
+            className={`${styles.pestana} ${styles.pestanaPerfil}`}
+            data-tema="perfil"
+            aria-pressed={modo === "perfil"}
+            onClick={() => {
+              setModo("perfil");
+              setPanelAbierto(true);
+            }}
+          >
+            <span className={styles.iconoPerfil} aria-hidden="true" />
+            Perfil municipal
+          </button>
         </nav>
-        <Link href="/" className={styles.autor}>Sergio López Olvera</Link>
       </header>
 
       <aside className={styles.panel} data-abierto={panelAbierto === true}>
@@ -422,10 +511,18 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
           aria-controls="panel-contenido"
         >
           <span className={styles.asaBarra} aria-hidden="true" />
-          {panelAbierto ? "Ocultar opciones" : variable?.nombre ?? "Tipos de sitio"}
+          {panelAbierto ? "Ocultar" : modo === "perfil" ? "Perfil municipal" : variable?.nombre ?? "Tipos de sitio"}
         </button>
 
         <div id="panel-contenido" className={styles.panelContenido}>
+          {modo === "perfil" ? (
+            datos ? (
+              <Perfil datos={datos} cve={seleccion?.tipo === "municipio" ? seleccion.id : null} buscador={buscador} />
+            ) : (
+              <p className={styles.nota}>Cargando datos…</p>
+            )
+          ) : (
+          <>
           <section className={styles.bloque} aria-labelledby="pregunta">
             <h2 id="pregunta" className={styles.pregunta}>{tema.pregunta}</h2>
 
@@ -468,34 +565,6 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
               </fieldset>
             )}
 
-            {tema.escala !== "puntos" && clases && (
-              <div className={styles.leyenda}>
-                <p className={styles.leyendaTitulo}>
-                  {tema.unidad}, por quintiles {tema.escala === "entidad" ? "entre entidades" : "nacionales"}
-                </p>
-                <ol className={styles.clases}>
-                  {tema.rampa.map((color, i) => (
-                    <li key={color} className={styles.clase}>
-                      <span className={styles.muestra} style={{ background: color }} aria-hidden="true" />
-                      <span className={styles.rango}>
-                        {formatearValor(tema, clases.limites[i])} a {formatearValor(tema, clases.limites[i + 1])}
-                      </span>
-                      <span className={styles.cifra}>{formato.entero(clases.conteo[i])}</span>
-                    </li>
-                  ))}
-                  {clases.sinDato > 0 && (
-                    <li className={styles.clase}>
-                      <span className={styles.muestra} style={{ background: tema.id === "ingresos" ? "#e9ebe6" : SIN_DATO }} aria-hidden="true" />
-                      <span className={styles.rango}>{tema.id === "ingresos" ? "No reportó ingresos" : "Sin dato"}</span>
-                      <span className={styles.cifra}>{formato.entero(clases.sinDato)}</span>
-                    </li>
-                  )}
-                </ol>
-                <p className={styles.leyendaPie}>
-                  La última columna cuenta {tema.escala === "entidad" ? "entidades" : "municipios"} en cada clase.
-                </p>
-              </div>
-            )}
           </section>
 
           <section className={styles.bloque}>
@@ -507,36 +576,7 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
               ))}
             </select>
 
-            <label className={styles.etiqueta} htmlFor="buscar">Buscar municipio</label>
-            <div className={styles.buscador}>
-              <input
-                id="buscar"
-                className={styles.campo}
-                type="search"
-                autoComplete="off"
-                placeholder="Por ejemplo, Xalapa"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && resultados[0]) irAMunicipio(resultados[0].cve);
-                }}
-              />
-              {resultados.length > 0 && (
-                <ul className={styles.resultados} role="listbox" aria-label="Municipios encontrados">
-                  {resultados.map((r) => (
-                    <li key={r.cve}>
-                      <button type="button" onClick={() => irAMunicipio(r.cve)}>
-                        {r.nombre}
-                        <span>{r.entidad}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {busqueda.length >= 2 && resultados.length === 0 && datos && (
-                <p className={styles.vacio}>Ningún municipio coincide con «{busqueda}».</p>
-              )}
-            </div>
+            {buscador}
           </section>
 
           <footer className={styles.fuente}>
@@ -546,10 +586,11 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
             </p>
             {tema.notas.map((n) => <p key={n}>{n}</p>)}
             <p className={styles.credito}>
-              Desarrollado por{" "}
-              <a href="https://www.linkedin.com/in/sergiolopezolvera" target="_blank" rel="noopener noreferrer">Sergio López Olvera</a>.
+              Desarrollado por <Link href="/">Sergio López Olvera</Link>.
             </p>
           </footer>
+          </>
+          )}
         </div>
       </aside>
 
@@ -567,8 +608,51 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
             <span>{hover.detalle}</span>
           </div>
         )}
-        {datos && seleccion && (
-          <Ficha datos={datos} seleccion={seleccion} campoActivo={tema.escala === "puntos" ? null : variable?.campo ?? null} onCerrar={() => setSeleccion(null)} />
+        {datos && modo === "mapa" && (
+          <div className={styles.leyendaMapa}>
+            <p className={styles.leyendaVariable}>{variable?.nombre ?? "Infraestructura reportada"}</p>
+            {tema.escala !== "puntos" && clases ? (
+              <>
+                <p className={styles.leyendaUnidad}>
+                  {tema.unidad}, quintiles {tema.escala === "entidad" ? "entre entidades" : "nacionales"}
+                </p>
+                <div className={styles.rampa} aria-hidden="true">
+                  {tema.rampa.map((c) => <span key={c} style={{ background: c }} />)}
+                </div>
+                <div className={styles.cortes}>
+                  {clases.limites.map((l, i) => (
+                    <span key={i} style={{ left: `${i * 20}%` }} data-extremo={i === 0 ? "inicio" : i === 5 ? "fin" : undefined}>
+                      {formatearCorte(tema, l)}
+                    </span>
+                  ))}
+                </div>
+                {clases.sinDato > 0 && (
+                  <p className={styles.leyendaSinDato}>
+                    <span style={{ background: tema.id === "ingresos" ? "#e9ebe6" : SIN_DATO }} aria-hidden="true" />
+                    {tema.id === "ingresos" ? "No reportó ingresos" : "Sin dato"}: {formato.entero(clases.sinDato)} municipios
+                  </p>
+                )}
+              </>
+            ) : (
+              <ul className={styles.leyendaPuntos}>
+                {TIPOS_INFRA.filter((t) => tiposInfra.includes(t.id)).map((t) => (
+                  <li key={t.id}>
+                    <span className={styles.punto} style={{ background: t.color }} aria-hidden="true" />
+                    {t.nombre}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {datos && seleccion && modo === "mapa" && (
+          <Ficha
+            datos={datos}
+            seleccion={seleccion}
+            campoActivo={tema.escala === "puntos" ? null : variable?.campo ?? null}
+            onCerrar={() => setSeleccion(null)}
+            onPerfil={abrirPerfil}
+          />
         )}
       </main>
     </div>

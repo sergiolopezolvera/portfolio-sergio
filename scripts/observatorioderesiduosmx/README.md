@@ -27,7 +27,10 @@ mapshaper -i "$D/00ent.shp" encoding=latin1 -proj wgs84 -simplify 3% weighted ke
   -join "$O/entidades_atributos.csv" keys=CVE_ENT,CVE_ENT string-fields=CVE_ENT \
   -rename-layers entidades -o "$O/entidades.topojson" format=topojson quantization=100000
 
-mapshaper -i "$O/infra_pts.json" -o "$O/infraestructura.geojson" precision=0.00001
+# Clave del municipio para cada sitio (unión punto en polígono), usada en el perfil municipal
+mapshaper -i "$D/00mun.shp" encoding=latin1 -proj wgs84 -filter-fields CVEGEO -o "$O/mun_wgs84.shp"
+mapshaper -i "$O/infra_pts.json" -join "$O/mun_wgs84.shp" fields=CVEGEO \
+  -filter-fields CVEGEO,tipo,nombre,municipio,entidad -o "$O/infraestructura.geojson" format=geojson precision=0.00001
 ```
 
 Copia `municipios.topojson`, `entidades.topojson`, `infraestructura.geojson` y
