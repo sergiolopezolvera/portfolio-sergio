@@ -390,6 +390,29 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
 
   return (
     <div className={styles.app} data-tema={tema.id}>
+      <header className={styles.navbar}>
+        <h1 className={styles.marca}>
+          <span className={styles.marcaLarga}>Observatorio de la gestión de residuos sólidos en México</span>
+          <span className={styles.marcaCorta} aria-hidden="true">Observatorio de residuos</span>
+        </h1>
+        <nav className={styles.pestanas} aria-label="Temas">
+          {TEMAS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={styles.pestana}
+              data-tema={t.id}
+              aria-pressed={t.id === tema.id}
+              onClick={() => cambiarTema(t)}
+            >
+              <span className={styles.temaMuestra} aria-hidden="true" />
+              {t.nombre}
+            </button>
+          ))}
+        </nav>
+        <Link href="/" className={styles.autor}>Sergio López Olvera</Link>
+      </header>
+
       <aside className={styles.panel} data-abierto={panelAbierto === true}>
         <button
           type="button"
@@ -399,31 +422,10 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
           aria-controls="panel-contenido"
         >
           <span className={styles.asaBarra} aria-hidden="true" />
-          {panelAbierto ? "Ocultar opciones" : `${tema.nombre}: ${variable?.nombre ?? "sitios por tipo"}`}
+          {panelAbierto ? "Ocultar opciones" : variable?.nombre ?? "Tipos de sitio"}
         </button>
 
         <div id="panel-contenido" className={styles.panelContenido}>
-          <header className={styles.cabecera}>
-            <Link href="/" className={styles.autor}>Sergio López Olvera</Link>
-            <h1 className={styles.titulo}>Observatorio de la gestión de residuos sólidos en México</h1>
-          </header>
-
-          <nav className={styles.temas} aria-label="Temas">
-            {TEMAS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={styles.tema}
-                data-tema={t.id}
-                aria-pressed={t.id === tema.id}
-                onClick={() => cambiarTema(t)}
-              >
-                <span className={styles.temaMuestra} aria-hidden="true" />
-                {t.nombre}
-              </button>
-            ))}
-          </nav>
-
           <section className={styles.bloque} aria-labelledby="pregunta">
             <h2 id="pregunta" className={styles.pregunta}>{tema.pregunta}</h2>
 
