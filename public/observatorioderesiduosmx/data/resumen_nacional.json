@@ -1,0 +1,12 @@
+{
+ "pob_nacional": 126014024,
+ "encig": {
+  "encig_oportuno": 82.6,
+  "encig_sinpropina": 72.6,
+  "encig_separacion": 17.0,
+  "encig_satisfecha": 72.6
+ },
+ "ing_total_reportado": 906227420,
+ "ing_pc_municipios_que_reportan": 15.91,
+ "municipios_con_ingreso": 659
+}
