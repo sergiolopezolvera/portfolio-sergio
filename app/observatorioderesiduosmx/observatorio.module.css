@@ -40,6 +40,15 @@
   --acento: #b23a2a;
   --acento-claro: #f5e3df;
 }
+.app[data-tema="perfil"] {
+  --acento: #1d2733;
+  --acento-claro: #e8ece6;
+}
+
+/* En el perfil el panel se ensancha: es el contenido principal y el mapa sirve para elegir. */
+.app[data-modo="perfil"] {
+  grid-template-columns: minmax(440px, 46%) 1fr;
+}
 
 .raiz :focus-visible {
   outline: 3px solid var(--foco);
@@ -118,6 +127,8 @@
   gap: 0.25rem;
   flex: 1;
   min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .pestana {
@@ -178,30 +189,26 @@
   background: var(--muestra);
 }
 
-.autor {
-  display: flex;
-  align-items: center;
+.pestanaPerfil {
+  --muestra: #1d2733;
   margin-left: auto;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--tinta-suave);
-  text-decoration: none;
-  white-space: nowrap;
 }
 
-.autor:hover {
-  color: var(--tinta);
-  text-decoration: underline;
+/* Icono de ficha: un rectángulo con dos renglones. */
+.iconoPerfil {
+  position: relative;
+  width: 0.75rem;
+  height: 0.9rem;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background:
+    linear-gradient(currentColor, currentColor) 2px 3px / 5px 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 2px 7px / 5px 1.5px no-repeat;
 }
 
-/* En pantallas medianas se esconde el autor y el título se acorta. */
-@media (max-width: 1240px) {
-  .autor {
-    display: none;
-  }
-}
-
-@media (max-width: 1080px) {
+/* En pantallas medianas el título se acorta; si aún no caben, las pestañas se desplazan. */
+@media (max-width: 1460px) {
   .marcaLarga {
     display: none;
   }
@@ -285,50 +292,6 @@
   font-weight: 500;
 }
 
-/* Leyenda */
-.leyenda {
-  padding-top: 0.25rem;
-}
-
-.leyendaTitulo,
-.leyendaPie {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--tinta-suave);
-}
-
-.leyendaTitulo {
-  margin-bottom: 0.5rem;
-}
-
-.leyendaPie {
-  margin-top: 0.5rem;
-}
-
-.clases {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.clase {
-  display: grid;
-  grid-template-columns: 1.6rem 1fr auto;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.86rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.muestra {
-  height: 0.9rem;
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px rgb(29 39 51 / 0.12);
-}
-
 /* Filtros */
 .etiqueta {
   font-size: 0.85rem;
@@ -345,6 +308,12 @@
   color: var(--tinta);
   font: inherit;
   font-size: 0.93rem;
+}
+
+.bloqueBuscar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .buscador {
@@ -684,6 +653,347 @@
   background: rgb(255 255 255 / 0.8);
 }
 
+
+/* ── Leyenda sobre el mapa ─────────────────────────────────── */
+.leyendaMapa {
+  position: absolute;
+  z-index: 2;
+  left: 1rem;
+  bottom: 1.75rem;
+  width: 18.5rem;
+  padding: 0.8rem 1rem 0.9rem;
+  background: rgb(255 255 255 / 0.94);
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(29 39 51 / 0.12);
+}
+
+.leyendaVariable {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.leyendaUnidad {
+  margin: 0.2rem 0 0.65rem;
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+}
+
+.rampa {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 0.85rem;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgb(29 39 51 / 0.1);
+}
+
+.cortes {
+  position: relative;
+  height: 1.1rem;
+  margin-top: 0.3rem;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta-suave);
+}
+
+.cortes span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.cortes span[data-extremo="inicio"] {
+  transform: none;
+}
+
+.cortes span[data-extremo="fin"] {
+  transform: translateX(-100%);
+}
+
+.leyendaSinDato {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+}
+
+.leyendaSinDato span {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgb(29 39 51 / 0.12);
+}
+
+.leyendaPuntos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.leyendaPuntos li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* ── Ficha: acceso al perfil ───────────────────────────────── */
+.botonPerfil,
+.boton {
+  padding: 0.5rem 0.85rem;
+  border: 1px solid var(--tinta);
+  border-radius: 6px;
+  background: var(--blanco);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botonPerfil {
+  margin-top: 0.75rem;
+  width: 100%;
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.botonPerfil:hover {
+  background: #2c3a4a;
+}
+
+.boton:hover {
+  background: var(--papel-hondo);
+}
+
+/* ── Perfil municipal ──────────────────────────────────────── */
+.perfil {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.perfilIntro {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--tinta-suave);
+}
+
+.perfilCabecera {
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--linea);
+}
+
+.soloImpresion {
+  display: none;
+}
+
+.perfilEntidad {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+
+.perfilTitulo {
+  margin: 0.15rem 0 0.4rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-optical-sizing: auto;
+  font-size: 2.4rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.perfilDatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.perfilAcciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.perfilSeccion {
+  padding: 0.5rem 0 1rem;
+  border-bottom: 1px solid var(--papel-hondo);
+}
+
+.perfilSubtitulo {
+  margin: 0;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.perfilFuente {
+  margin: 0.15rem 0 0.8rem;
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
+}
+
+.clave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.8rem 0 0.4rem;
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+}
+
+.clave > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.comparaciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comparacionCabeza {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.comparacionCabeza .filaNombre {
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.comparacionValor {
+  flex: none;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Línea de 0 a 100 con el municipio (punto) y las medianas (marcas). */
+.linea {
+  position: relative;
+  height: 1rem;
+  margin: 0.3rem 0 0.15rem;
+}
+
+.linea::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--papel-hondo);
+  border-radius: 1px;
+}
+
+.marcaPais,
+.marcaEstado,
+.marcaMunicipio,
+.clavePais,
+.claveEstado,
+.claveMunicipio {
+  display: inline-block;
+}
+
+.marcaPais,
+.marcaEstado,
+.marcaMunicipio {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.marcaPais,
+.clavePais {
+  width: 2px;
+  height: 0.9rem;
+  background: #8b97a3;
+}
+
+.marcaEstado,
+.claveEstado {
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 2px solid var(--tinta-suave);
+  border-radius: 50%;
+  background: var(--blanco);
+}
+
+.marcaMunicipio,
+.claveMunicipio {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--tinta);
+  box-shadow: 0 0 0 2px var(--blanco);
+}
+
+.comparacionPie {
+  margin: 0;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta-suave);
+}
+
+.sitios {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.sitiosTipo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.sitiosTipo .cifra {
+  margin-left: auto;
+}
+
+.sitios ul {
+  margin: 0.3rem 0 0 1.15rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--tinta-suave);
+}
+
+.perfilPie {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--tinta-suave);
+}
+
 /* ── Celular: mapa a pantalla completa y panel como hoja inferior ── */
 @media (max-width: 760px) {
   .app {
@@ -778,6 +1088,96 @@
 
   .tooltip {
     display: none;
+  }
+
+  .app[data-modo="perfil"] {
+    grid-template-columns: 1fr;
+  }
+
+  .pestanaPerfil {
+    margin-left: 0;
+  }
+
+  .leyendaMapa {
+    top: 0.6rem;
+    bottom: auto;
+    left: 0.6rem;
+    width: 17rem;
+    padding: 0.55rem 0.7rem 0.65rem;
+  }
+
+  .leyendaVariable {
+    font-size: 0.82rem;
+  }
+
+  .leyendaUnidad {
+    display: none;
+  }
+
+  .rampa {
+    margin-top: 0.4rem;
+  }
+
+  .cortes {
+    font-size: 0.7rem;
+  }
+
+  .perfilTitulo {
+    font-size: 1.9rem;
+  }
+}
+
+/* ── Impresión del perfil ──────────────────────────────────── */
+@media print {
+  .navbar,
+  .mapaZona,
+  .asa,
+  .perfilBuscar,
+  .perfilAcciones {
+    display: none !important;
+  }
+
+  .app,
+  .app[data-modo="perfil"] {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+  }
+
+  .panel[data-abierto="false"] .panelContenido {
+    display: flex;
+  }
+
+  .perfil {
+    max-width: none;
+  }
+
+  .soloImpresion {
+    display: block;
+    margin: 0 0 1rem;
+    font-size: 0.8rem;
+    color: var(--tinta-suave);
+  }
+
+  .perfilSeccion {
+    break-inside: avoid;
+  }
+
+  .marcaMunicipio,
+  .marcaEstado,
+  .marcaPais,
+  .apilada span {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }
 

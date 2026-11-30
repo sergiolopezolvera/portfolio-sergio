@@ -21,6 +21,7 @@ export type PropsEntidad = {
 };
 
 export type PropsInfra = {
+  CVEGEO?: string;
   tipo: string;
   nombre: string;
   municipio: string;
