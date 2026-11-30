@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Copiado desde node_modules en predev/prebuild
+/public/observatorioderesiduosmx/maplibre-gl-worker.mjs
