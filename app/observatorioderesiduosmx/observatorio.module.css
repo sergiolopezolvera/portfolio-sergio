@@ -19,6 +19,7 @@
   --acento-claro: #e6f2e4;
   display: grid;
   grid-template-columns: minmax(320px, 380px) 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
 }
@@ -75,17 +76,117 @@
   display: none;
 }
 
-.cabecera {
+/* ── Barra de temas ───────────────────────────────────────── */
+.navbar {
+  grid-column: 1 / -1;
   display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  align-items: stretch;
+  gap: 2rem;
+  min-height: 3.75rem;
+  padding: 0 1.5rem;
+  background: var(--blanco);
+  border-bottom: 1px solid var(--linea);
+  position: relative;
+  z-index: 3;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--font-serif), Georgia, serif;
+  font-optical-sizing: auto;
+  font-weight: 600;
+  font-size: 1.15rem;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+}
+
+.marcaLarga {
+  max-width: 19rem;
+}
+
+.marcaCorta {
+  display: none;
+}
+
+.pestanas {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.pestana {
+  --muestra: #2f8f5b;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.85rem;
+  border: 0;
+  background: none;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pestana[data-tema="eliminacion"] { --muestra: #a8661f; }
+.pestana[data-tema="servicio"] { --muestra: #2b6fa3; }
+.pestana[data-tema="ingresos"] { --muestra: #6a4f9e; }
+.pestana[data-tema="infraestructura"] { --muestra: #b23a2a; }
+
+.pestana::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+}
+
+.pestana:hover {
+  color: var(--tinta);
+}
+
+.pestana:hover::after {
+  background: var(--linea);
+}
+
+.pestana[aria-pressed="true"] {
+  color: var(--tinta);
+  font-weight: 650;
+}
+
+.pestana[aria-pressed="true"]::after {
+  background: var(--muestra);
+}
+
+.temaMuestra {
+  width: 0.6rem;
+  height: 0.6rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muestra);
 }
 
 .autor {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--tinta-suave);
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .autor:hover {
@@ -93,66 +194,20 @@
   text-decoration: underline;
 }
 
-.titulo {
-  margin: 0;
-  font-family: var(--font-serif), Georgia, serif;
-  font-optical-sizing: auto;
-  font-weight: 600;
-  font-size: 1.6rem;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+/* En pantallas medianas se esconde el autor y el título se acorta. */
+@media (max-width: 1240px) {
+  .autor {
+    display: none;
+  }
 }
 
-/* Temas: cada botón lleva la muestra de color de su mapa. */
-.temas {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.tema {
-  --muestra: #2f8f5b;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--linea);
-  border-radius: 999px;
-  text-align: left;
-  background: var(--blanco);
-  color: var(--tinta);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.tema[data-tema="eliminacion"] { --muestra: #a8661f; }
-.tema[data-tema="servicio"] { --muestra: #2b6fa3; }
-.tema[data-tema="ingresos"] { --muestra: #6a4f9e; }
-.tema[data-tema="infraestructura"] { --muestra: #b23a2a; }
-
-.tema:hover {
-  border-color: var(--muestra);
-}
-
-.tema[aria-pressed="true"] {
-  background: var(--muestra);
-  border-color: var(--muestra);
-  color: var(--blanco);
-}
-
-.temaMuestra {
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 50%;
-  background: var(--muestra);
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6);
-}
-
-.tema[aria-pressed="true"] .temaMuestra {
-  background: var(--blanco);
+@media (max-width: 1080px) {
+  .marcaLarga {
+    display: none;
+  }
+  .marcaCorta {
+    display: inline;
+  }
 }
 
 .bloque {
@@ -632,13 +687,33 @@
 /* ── Celular: mapa a pantalla completa y panel como hoja inferior ── */
 @media (max-width: 760px) {
   .app {
-    display: block;
-    position: relative;
+    grid-template-columns: 1fr;
+  }
+
+  .navbar {
+    flex-direction: column;
+    gap: 0;
+    padding: 0.6rem 0 0;
+  }
+
+  .marca {
+    padding: 0 1rem;
+    font-size: 1.05rem;
+  }
+
+  .pestanas {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 0.5rem;
+  }
+
+  .pestana {
+    padding: 0.7rem 0.6rem 0.8rem;
+    font-size: 0.9rem;
   }
 
   .mapaZona {
-    position: fixed;
-    inset: 0;
+    grid-row: 2;
   }
 
   .panel {
@@ -689,14 +764,6 @@
     padding-top: 0.25rem;
   }
 
-  .titulo {
-    font-size: 1.3rem;
-  }
-
-  .temas {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
 
   .ficha {
     position: fixed;
