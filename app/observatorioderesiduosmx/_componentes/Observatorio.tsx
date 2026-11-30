@@ -147,6 +147,19 @@ export default function Observatorio({ inicial }: { inicial: VistaInicial }) {
     const mapa = mapaRef.current;
     if (!mapaListo || !mapa || !datos || mapa.getSource("municipios")) return;
 
+    // Etiquetas del mapa base en español y sin el nombre del país, que tapaba los datos.
+    for (const capa of mapa.getStyle().layers) {
+      if (capa.type !== "symbol") continue;
+      if ("source-layer" in capa && capa["source-layer"] === "place" && /country/i.test(capa.id)) {
+        mapa.setLayoutProperty(capa.id, "visibility", "none");
+        continue;
+      }
+      const texto = mapa.getLayoutProperty(capa.id, "text-field");
+      if (texto && /name/.test(JSON.stringify(texto))) {
+        mapa.setLayoutProperty(capa.id, "text-field", ["coalesce", ["get", "name:es"], ["get", "name"]]);
+      }
+    }
+
     const primeraEtiqueta = mapa.getStyle().layers.find((l) => l.type === "symbol")?.id;
     const antes = primeraEtiqueta;
 
