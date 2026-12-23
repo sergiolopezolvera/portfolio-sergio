@@ -1,0 +1,59 @@
+/* Página de verificación de constancias. Usa la paleta de .pagina (seminario.module.css). */
+.tarjeta {
+  max-width: 40rem;
+  margin-top: 1.5rem;
+  padding: 1.75rem 2rem;
+  background: #fff;
+  border: 1px solid var(--papel-hondo);
+  border-top: 4px solid var(--agua);
+}
+
+.estado {
+  display: inline-block;
+  margin: 0 0 1rem;
+  padding: 0.2rem 0.7rem;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--agua-hondo);
+  background: var(--agua-claro);
+  border-radius: 999px;
+}
+
+.etiqueta {
+  margin: 0;
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.nombre {
+  margin: 0.15rem 0 1.25rem;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--agua-hondo);
+}
+
+.parrafo {
+  margin: 0 0 1rem;
+}
+
+.lista {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+}
+
+.lista li {
+  margin-bottom: 0.25rem;
+}
+
+.ayuda {
+  margin: 1.5rem 0 0;
+  font-size: 0.95rem;
+  color: var(--tinta-suave);
+}
